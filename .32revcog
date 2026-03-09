@@ -1,0 +1,76 @@
+local Workspace = game:GetService("Workspace")
+local itemsFolder = Workspace:WaitForChild("Items")
+
+-- Configuration
+local MESH_ID = "rbxassetid://76868325064165"
+local MESH_NAME = "CustomMeshPart"
+local BOLT_NAME = "Bolt"
+local TARGET_NAME = "Rod"
+
+-- Mesh Settings
+local MESH_SCALE = Vector3.new(0.69, 0.69, 0.69)   -- Adjust size here
+local MESH_OFFSET = Vector3.new(0.002, -0.115, -0.1911) -- Adjust alignment here
+
+-- Function to handle an individual Python model
+local function processPythonModel(model)
+    task.wait(0.5) -- Ensure model is initialized
+    
+    local rod = model:FindFirstChild(TARGET_NAME, true)
+    
+    if rod and rod:IsA("BasePart") then
+        -- 1. Apply mesh if it doesn't already exist
+        if not rod:FindFirstChild(MESH_NAME) then
+            local part = Instance.new("Part")
+            part.Name = MESH_NAME
+            part.Size = Vector3.new(1, 1, 1)
+            part.Color = Color3.fromRGB(35, 34, 35)
+            part.Material = Enum.Material.Metal
+            part.CanCollide = false
+            part.Anchored = false
+            
+            local mesh = Instance.new("SpecialMesh")
+            mesh.MeshType = Enum.MeshType.FileMesh
+            mesh.MeshId = MESH_ID
+            
+            -- Applying Scale and Offset
+            mesh.Scale = MESH_SCALE
+            mesh.Offset = MESH_OFFSET
+            
+            mesh.Parent = part
+            
+            part.CFrame = rod.CFrame * CFrame.Angles(0, math.rad(180), 0)
+            part.Parent = rod
+            
+            local weld = Instance.new("WeldConstraint")
+            weld.Part0 = part
+            weld.Part1 = rod
+            weld.Parent = part
+        end
+        
+        -- 2. Hide other parts in this model
+        for _, item in pairs(model:GetDescendants()) do
+            if item:IsA("BasePart") 
+                and item.Name ~= MESH_NAME 
+                and item.Name ~= BOLT_NAME 
+                and item.Name ~= TARGET_NAME 
+            then
+                item.Transparency = 1
+                item.CanCollide = true
+            end
+        end
+    end
+end
+
+-- Listen for new 'Python' models
+itemsFolder.ChildAdded:Connect(function(child)
+    if child.Name == "Python" then
+        processPythonModel(child)
+    end
+end)
+
+-- Process existing models
+for _, child in pairs(itemsFolder:GetChildren()) do
+    if child.Name == "Python" then
+        processPythonModel(child)
+    end
+end
